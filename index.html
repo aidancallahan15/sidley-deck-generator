@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sidley Deck Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Arial, sans-serif; background: #F0F4F8; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* Header */
+  .header { background: #223343; height: 56px; padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #08BCC1; }
+  .header-left { display: flex; align-items: center; gap: 1rem; }
+  .wordmark { color: #fff; font-size: 20px; font-weight: 700; letter-spacing: 0.08em; }
+  .header-tag { color: #08BCC1; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; }
+  .header-right { color: #A0B8CC; font-size: 11px; }
+
+  /* Main */
+  main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 2.5rem 1.5rem; }
+  .card { background: #fff; border-radius: 4px; box-shadow: 0 2px 16px rgba(34,51,67,0.10); padding: 2rem; max-width: 620px; width: 100%; }
+  h1 { font-size: 22px; font-weight: 700; color: #223343; margin-bottom: 0.3rem; }
+  .subtitle { font-size: 13px; color: #666; margin-bottom: 1.75rem; line-height: 1.55; }
+
+  /* Form elements */
+  .field-label { font-size: 10px; font-weight: 700; color: #08BCC1; letter-spacing: 0.08em; margin-bottom: 0.45rem; display: block; }
+  .field-label span { color: #AAB8C5; font-weight: 400; letter-spacing: 0; }
+  input[type="text"], input[type="password"], textarea {
+    width: 100%; padding: 0.65rem 0.9rem; border: 1.5px solid #D0DDE8; border-radius: 3px;
+    font-size: 13px; font-family: Arial, sans-serif; color: #2D2D2D; outline: none; background: #fff;
+  }
+  input[type="text"]:focus, input[type="password"]:focus, textarea:focus { border-color: #08BCC1; }
+  textarea { height: 88px; resize: none; line-height: 1.5; display: block; }
+  .api-row { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem; }
+  .api-row input { flex: 1; height: 38px; }
+  .toggle-btn { height: 38px; padding: 0 0.75rem; border: 1.5px solid #D0DDE8; border-radius: 3px; background: #F5F8FA; font-size: 12px; color: #666; cursor: pointer; font-family: Arial, sans-serif; white-space: nowrap; }
+  .api-hint { font-size: 11px; color: #999; margin-bottom: 1.5rem; line-height: 1.5; }
+  .api-hint a { color: #005E8A; }
+  hr.divider { border: none; border-top: 1px solid #EDF2F7; margin: 1.5rem 0; }
+
+  /* Examples */
+  .examples { margin-top: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+  .examples span { font-size: 11px; color: #999; }
+  .ex-btn { font-size: 11px; color: #005E8A; background: #EDF4FA; border: 1px solid #C5DCF0; border-radius: 3px; padding: 0.25rem 0.55rem; cursor: pointer; font-family: Arial, sans-serif; }
+  .ex-btn:hover { background: #D8ECF8; }
+
+  /* Dropzone */
+  .dropzone { border: 1.5px dashed #C5DCF0; border-radius: 4px; padding: 1.25rem; text-align: center; cursor: pointer; background: #F8FBFD; transition: all 0.15s; margin-bottom: 0; }
+  .dropzone:hover, .dropzone.active { border-color: #08BCC1; background: #EAF7F7; }
+  .dropzone-icon { font-size: 22px; margin-bottom: 0.35rem; }
+  .dropzone-title { font-size: 12px; font-weight: 700; color: #223343; margin-bottom: 0.2rem; }
+  .dropzone-sub { font-size: 11px; color: #999; }
+
+  /* File list */
+  .file-list { margin-top: 0.75rem; display: flex; flex-direction: column; gap: 0.5rem; }
+  .file-row { display: flex; align-items: center; gap: 0.65rem; padding: 0.5rem 0.65rem; background: #F5F8FA; border-radius: 3px; border: 1px solid #E2ECF4; }
+  .file-badge { width: 32px; height: 38px; border-radius: 3px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .file-badge span { color: #fff; font-size: 9px; font-weight: 700; letter-spacing: 0.03em; }
+  .file-name { flex: 1; font-size: 12px; color: #2D2D2D; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .file-size { font-size: 11px; color: #999; flex-shrink: 0; }
+  .remove-btn { background: none; border: none; cursor: pointer; color: #AAB8C5; font-size: 18px; line-height: 1; padding: 0 2px; flex-shrink: 0; }
+  .remove-btn:hover { color: #E07261; }
+
+  /* Generate button */
+  .gen-btn { margin-top: 1.25rem; width: 100%; height: 46px; background: #08BCC1; color: #fff; border: none; border-radius: 3px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; cursor: pointer; font-family: Arial, sans-serif; display: flex; align-items: center; justify-content: center; gap: 0.4rem; }
+  .gen-btn:hover:not(:disabled) { background: #06A8AD; }
+  .gen-btn:disabled { background: #A0C8CC; cursor: not-allowed; }
+
+  /* Status boxes */
+  .status-box { margin-top: 1rem; padding: 0.85rem 1rem; border-radius: 3px; font-size: 13px; }
+  .status-success { background: #EAF7F7; border: 1px solid #9FD8DA; color: #1A5F62; }
+  .status-error { background: #FEF0EE; border: 1px solid #F3B8B0; color: #8B2E28; }
+  .status-box small { font-size: 12px; display: block; margin-top: 0.2rem; }
+
+  /* Footer note */
+  .foot-note { margin-top: 1.25rem; font-size: 11px; color: #999; text-align: center; max-width: 500px; line-height: 1.5; }
+
+  /* Dots animation */
+  .dots { display: inline-flex; gap: 4px; margin-left: 4px; }
+  .dot { width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,0.6); display: inline-block; }
+  @keyframes pulse { 0%,100%{opacity:.3;transform:scale(.8)} 50%{opacity:1;transform:scale(1.2)} }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header-left">
+    <span class="wordmark">SIDLEY</span>
+    <span class="header-tag">DECK GENERATOR</span>
+  </div>
+  <span class="header-right">Sidley Austin LLP · Internal Tool</span>
+</header>
+
+<main>
+  <div class="card">
+    <h1>Generate a Sidley Deck</h1>
+    <p class="subtitle">Describe what your presentation should cover. Optionally attach source materials — reports, data, documents — and Claude will build the slides directly from them.</p>
+
+    <!-- API Key -->
+    <label class="field-label">ANTHROPIC API KEY</label>
+    <div class="api-row">
+      <input type="password" id="apiKeyInput" placeholder="sk-ant-..." />
+      <button class="toggle-btn" id="toggleKeyBtn" onclick="toggleKey()">Show</button>
+    </div>
+    <p class="api-hint">Get your key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys. Saved in your browser — enter once.</p>
+
+    <hr class="divider" />
+
+    <!-- Prompt -->
+    <label class="field-label">WHAT IS YOUR PRESENTATION ABOUT?</label>
+    <textarea id="promptInput" placeholder="e.g. Quarterly business review for the M&A practice group — highlights, trends, and priorities for H2"></textarea>
+    <div class="examples">
+      <span>Try:</span>
+      <button class="ex-btn" onclick="setPrompt('Q3 results and strategy update')">Q3 results and strategy update</button>
+      <button class="ex-btn" onclick="setPrompt('Client onboarding process overview')">Client onboarding process overview</button>
+      <button class="ex-btn" onclick="setPrompt('M&A due diligence best practices')">M&A due diligence best practices</button>
+      <button class="ex-btn" onclick="setPrompt('Team capabilities and service offerings')">Team capabilities and service offerings</button>
+      <button class="ex-btn" onclick="setPrompt('Annual firm technology roadmap')">Annual firm technology roadmap</button>
+    </div>
+
+    <hr class="divider" />
+
+    <!-- Files -->
+    <label class="field-label">SOURCE MATERIALS <span>(optional)</span></label>
+    <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()" ondragover="onDragOver(event)" ondragleave="onDragLeave()" ondrop="onDrop(event)">
+      <div class="dropzone-icon">📎</div>
+      <div class="dropzone-title">Drop files here or click to browse</div>
+      <div class="dropzone-sub">PDF, Word, Excel, PowerPoint, CSV, TXT · Max 10 MB per file</div>
+    </div>
+    <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.txt,.csv,.xlsx,.xls,.pptx,.md" style="display:none" onchange="addFiles(this.files)" />
+    <div class="file-list" id="fileList"></div>
+
+    <!-- Button -->
+    <button class="gen-btn" id="genBtn" onclick="handleGenerate()" disabled>Generate Sidley Deck →</button>
+
+    <!-- Status -->
+    <div id="statusBox" style="display:none"></div>
+  </div>
+
+  <p class="foot-note">Generated decks follow Sidley brand guidelines. Always review content before sharing externally.<br>Do not include privileged or client-confidential information.</p>
+</main>
+
+<script>
+// ── State ────────────────────────────────────────────────────────────────────
+let uploadedFiles = [];
+let isLoading = false;
+
+// ── Init: restore saved API key ───────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  const saved = localStorage.getItem('sidley_api_key') || '';
+  document.getElementById('apiKeyInput').value = saved;
+  document.getElementById('apiKeyInput').addEventListener('input', e => {
+    localStorage.setItem('sidley_api_key', e.target.value);
+    updateBtn();
+  });
+  document.getElementById('promptInput').addEventListener('input', updateBtn);
+  updateBtn();
+});
+
+function toggleKey() {
+  const inp = document.getElementById('apiKeyInput');
+  const btn = document.getElementById('toggleKeyBtn');
+  if (inp.type === 'password') { inp.type = 'text'; btn.textContent = 'Hide'; }
+  else { inp.type = 'password'; btn.textContent = 'Show'; }
+}
+
+function setPrompt(text) {
+  document.getElementById('promptInput').value = text;
+  updateBtn();
+}
+
+function updateBtn() {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  const prompt = document.getElementById('promptInput').value.trim();
+  const btn = document.getElementById('genBtn');
+  btn.disabled = isLoading || !key || !prompt;
+  if (!isLoading) {
+    btn.textContent = uploadedFiles.length > 0
+      ? `Generate Sidley Deck from ${uploadedFiles.length} file${uploadedFiles.length > 1 ? 's' : ''} →`
+      : 'Generate Sidley Deck →';
+  }
+}
+
+// ── File handling ─────────────────────────────────────────────────────────────
+function onDragOver(e) { e.preventDefault(); document.getElementById('dropzone').classList.add('active'); }
+function onDragLeave() { document.getElementById('dropzone').classList.remove('active'); }
+function onDrop(e) { e.preventDefault(); onDragLeave(); addFiles(e.dataTransfer.files); }
+
+function addFiles(newFiles) {
+  const existing = new Set(uploadedFiles.map(f => f.name + f.size));
+  Array.from(newFiles).forEach(f => {
+    if (f.size < 10 * 1024 * 1024 && !existing.has(f.name + f.size)) {
+      uploadedFiles.push(f);
+      existing.add(f.name + f.size);
+    }
+  });
+  renderFileList();
+  updateBtn();
+}
+
+function removeFile(idx) {
+  uploadedFiles.splice(idx, 1);
+  renderFileList();
+  updateBtn();
+}
+
+function renderFileList() {
+  const el = document.getElementById('fileList');
+  if (uploadedFiles.length === 0) { el.innerHTML = ''; return; }
+  const colors = { pdf: '#E07261', docx: '#005E8A', doc: '#005E8A', xlsx: '#2D6A4F', xls: '#2D6A4F', pptx: '#FFB64B', txt: '#888', csv: '#2D6A4F' };
+  el.innerHTML = uploadedFiles.map((f, i) => {
+    const ext = f.name.split('.').pop().toLowerCase();
+    const color = colors[ext] || '#888';
+    const size = f.size < 1024 ? f.size + ' B' : f.size < 1048576 ? Math.round(f.size/1024) + ' KB' : (f.size/1048576).toFixed(1) + ' MB';
+    return `<div class="file-row">
+      <div class="file-badge" style="background:${color}"><span>${ext.toUpperCase().slice(0,4)}</span></div>
+      <span class="file-name">${f.name}</span>
+      <span class="file-size">${size}</span>
+      <button class="remove-btn" onclick="removeFile(${i})" title="Remove">×</button>
+    </div>`;
+  }).join('');
+}
+
+function readFileAsText(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    if (file.name.endsWith('.pdf')) {
+      resolve(`[PDF: ${file.name}] — use filename and context to inform slide content`);
+    } else {
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsText(file);
+    }
+  });
+}
+
+// ── Claude API call ───────────────────────────────────────────────────────────
+async function generateDeckContent(prompt, fileContents, apiKey) {
+  const systemPrompt = `You are a presentation architect for Sidley Austin LLP, a global law firm. Generate structured JSON for a professional PowerPoint deck.
+
+Return ONLY valid JSON (no markdown, no backticks) matching this schema:
+{
+  "title": "Main deck title",
+  "subtitle": "One-line subtitle",
+  "sections": [
+    {
+      "title": "Section Title",
+      "subtitle": "Brief description of section",
+      "slides": [
+        {
+          "title": "Slide Title",
+          "breadcrumb": "SECTION · SLIDE LABEL",
+          "layout": "two-col or cards or bullets",
+          "leftTitle": "LEFT HEADING",
+          "leftItems": [{"label": "Bold item", "sub": "Supporting detail"}],
+          "rightTitle": "RIGHT HEADING",
+          "rightItems": [{"label": "Bold item", "sub": "Supporting detail"}],
+          "cards": [{"title": "Card Title", "body": "Card description text"}],
+          "bullets": [{"label": "Bold point", "sub": "Supporting detail"}],
+          "callout": "Optional bottom banner text"
+        }
+      ]
+    }
+  ]
+}
+
+Guidelines:
+- If source material is provided, extract key insights, data points and themes and structure the deck around them
+- Create 2-4 sections with 2-4 slides each
+- Use cards layout for overviews and comparisons (2-6 cards)
+- Use two-col for how-it-works or process slides
+- Use bullets for lists, steps, or principles
+- Keep text concise and executive — Sidley style: high-impact brevity
+- Vary layouts across slides for visual interest
+- Add a callout to key slides for emphasis
+- All content should be professional and polished, appropriate for a global law firm`;
+
+  const userContent = fileContents && fileContents.length > 0
+    ? `Create a professional presentation deck about: ${prompt}\n\nSource materials:\n\n${fileContents.map(f => `--- ${f.name} ---\n${f.content}`).join('\n\n')}`
+    : `Create a professional presentation deck about: ${prompt}`;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-6',
+      max_tokens: 4000,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userContent }]
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    throw new Error(err.error?.message || `API error ${response.status}`);
+  }
+
+  const data = await response.json();
+  const text = data.content?.find(b => b.type === 'text')?.text || '';
+  const clean = text.replace(/```json\s*/g, '').replace(/```\s*/g, '').trim();
+  return JSON.parse(clean);
+}
+
+// ── PPTX builder ──────────────────────────────────────────────────────────────
+function buildPptx(deckData) {
+  const pptx = new PptxGenJS();
+  pptx.layout = 'LAYOUT_WIDE';
+  pptx.author = 'Sidley Austin LLP';
+  pptx.company = 'Sidley Austin LLP';
+  const W = 13.33, H = 7.5;
+  const B = { navy:'1B3355', navyDark:'223343', teal:'08BCC1', blue:'005E8A', amber:'FFB64B', purple:'731F5D', coral:'E07261', white:'FFFFFF', sub:'666666' };
+
+  function footer(slide, n) {
+    slide.addText('SIDLEY AUSTIN LLP', { x:.4, y:H-.38, w:3, h:.25, fontSize:8, color:B.sub, fontFace:'Arial' });
+    if (n !== undefined) slide.addText(String(n), { x:W-.6, y:H-.38, w:.4, h:.25, fontSize:8, color:B.sub, fontFace:'Arial', align:'right' });
+  }
+  function breadcrumb(slide, text) {
+    slide.addText(text, { x:W-3.2, y:.28, w:3, h:.22, fontSize:8, bold:true, color:B.teal, fontFace:'Arial', align:'right' });
+  }
+
+  // Title slide
+  const ts = pptx.addSlide();
+  ts.addShape(pptx.ShapeType.rect, { x:0, y:0, w:W*.46, h:H, fill:{color:B.navyDark}, line:{color:B.navyDark} });
+  ts.addShape(pptx.ShapeType.rect, { x:W*.46, y:0, w:W*.54, h:H, fill:{color:B.white}, line:{color:B.white} });
+  ts.addShape(pptx.ShapeType.rect, { x:0, y:0, w:.22, h:H, fill:{color:B.teal}, line:{color:B.teal} });
+  ts.addText('SIDLEY', { x:W*.48, y:.45, w:4.5, h:.6, fontSize:36, bold:true, color:B.navyDark, fontFace:'Arial' });
+  ts.addText('SIDLEY  ·  AI TRANSFORMATION', { x:W*.48, y:1.2, w:6, h:.28, fontSize:10, bold:true, color:B.teal, fontFace:'Arial' });
+  ts.addText(deckData.title, { x:W*.48, y:1.65, w:6.5, h:1.6, fontSize:34, bold:true, color:B.navyDark, fontFace:'Arial', valign:'top' });
+  ts.addText(deckData.subtitle||'', { x:W*.48, y:3.35, w:6.5, h:.45, fontSize:16, color:B.sub, fontFace:'Arial' });
+  ts.addText(`Sidley Austin LLP  ·  ${new Date().toLocaleDateString('en-US',{month:'long',year:'numeric'})}`, { x:W*.48, y:H-.7, w:6, h:.3, fontSize:11, color:B.sub, fontFace:'Arial' });
+  ts.addText('TALENT. TEAMWORK. RESULTS.', { x:W-2.2, y:H*.4, w:2, h:2.8, fontSize:8, bold:true, color:B.navyDark, fontFace:'Arial', rotate:90, align:'center' });
+  ts.addShape(pptx.ShapeType.rect, { x:W*.46, y:H*.65, w:1.2, h:1, fill:{color:B.amber}, line:{color:B.amber} });
+
+  let pageNum = 3;
+
+  function sectionDivider(slide, num, title, sub) {
+    slide.addShape(pptx.ShapeType.rect, { x:0, y:0, w:W, h:H, fill:{color:B.navyDark}, line:{color:B.navyDark} });
+    slide.addShape(pptx.ShapeType.rect, { x:0, y:0, w:.22, h:H, fill:{color:B.teal}, line:{color:B.teal} });
+    slide.addText(String(num).padStart(2,'0'), { x:W*.6, y:H*.1, w:4, h:5, fontSize:200, bold:true, color:'2D4159', fontFace:'Arial', valign:'middle', align:'right' });
+    slide.addText(`SECTION ${String(num).padStart(2,'0')}`, { x:.6, y:1.6, w:5, h:.35, fontSize:11, bold:true, color:B.teal, fontFace:'Arial' });
+    slide.addText(title, { x:.6, y:2.1, w:6.5, h:1.2, fontSize:36, bold:true, color:B.white, fontFace:'Arial' });
+    slide.addText(sub||'', { x:.6, y:3.5, w:7, h:.5, fontSize:14, color:'A0B8CC', fontFace:'Arial' });
+  }
+
+  function contentSlide(slide, s, num) {
+    slide.addShape(pptx.ShapeType.rect, { x:0, y:0, w:W, h:H, fill:{color:B.white}, line:{color:B.white} });
+    slide.addText(s.title, { x:.5, y:.28, w:W*.65, h:.55, fontSize:22, bold:true, color:B.navyDark, fontFace:'Arial' });
+    breadcrumb(slide, s.breadcrumb||'');
+    slide.addShape(pptx.ShapeType.rect, { x:.5, y:.85, w:W-1, h:.02, fill:{color:'D8E4ED'}, line:{color:'D8E4ED'} });
+    const dotColors = [B.teal, B.blue, B.purple, B.coral, B.amber];
+    const cardColors = [B.teal, B.blue, B.purple, B.coral, B.amber, '2D6A4F'];
+
+    if (s.layout === 'two-col' && s.leftItems && s.rightItems) {
+      if (s.leftTitle) slide.addText(s.leftTitle, { x:.5, y:1, w:5.5, h:.32, fontSize:10, bold:true, color:B.teal, fontFace:'Arial' });
+      (s.leftItems||[]).forEach((item,i) => {
+        slide.addShape(pptx.ShapeType.ellipse, { x:.5, y:1.45+i*.72+.07, w:.14, h:.14, fill:{color:dotColors[i%5]}, line:{color:dotColors[i%5]} });
+        slide.addText(item.label||item, { x:.72, y:1.42+i*.72, w:5.1, h:.28, fontSize:12, bold:true, color:B.navyDark, fontFace:'Arial' });
+        if (item.sub) slide.addText(item.sub, { x:.72, y:1.72+i*.72, w:5.1, h:.22, fontSize:10, color:B.sub, fontFace:'Arial' });
+      });
+      slide.addShape(pptx.ShapeType.rect, { x:6.7, y:.95, w:6, h:H-1.6, fill:{color:'EDF4F8'}, line:{color:'D8E4ED'} });
+      slide.addText(s.rightTitle||'KEY INSIGHT', { x:6.95, y:1.15, w:5.5, h:.28, fontSize:9, bold:true, color:B.teal, fontFace:'Arial' });
+      (s.rightItems||[]).forEach((item,i) => {
+        slide.addText(item.label||item, { x:6.95, y:1.55+i*.65, w:5.5, h:.28, fontSize:12, bold:!!item.label, color:B.navyDark, fontFace:'Arial' });
+        if (item.sub) slide.addText(item.sub, { x:6.95, y:1.84+i*.65, w:5.5, h:.22, fontSize:10, color:B.sub, fontFace:'Arial' });
+      });
+    } else if (s.layout === 'cards' && s.cards) {
+      const cols = s.cards.length<=2 ? s.cards.length : s.cards.length<=4 ? 2 : 3;
+      const rows = Math.ceil(s.cards.length/cols);
+      const cW = (W-1)/cols-.2, cH = (H-1.6)/rows-.2;
+      s.cards.forEach((card,i) => {
+        const col=i%cols, row=Math.floor(i/cols);
+        const cx=.5+col*(cW+.22), cy=1.1+row*(cH+.22);
+        slide.addShape(pptx.ShapeType.rect, { x:cx, y:cy, w:cW, h:cH, fill:{color:B.white}, line:{color:'D0DDE8'} });
+        slide.addShape(pptx.ShapeType.rect, { x:cx, y:cy, w:.18, h:cH, fill:{color:cardColors[i%6]}, line:{color:cardColors[i%6]} });
+        slide.addText(String(i+1), { x:cx+.28, y:cy+.14, w:.32, h:.32, fontSize:11, bold:true, color:B.white, fontFace:'Arial', align:'center', valign:'middle', shape:pptx.ShapeType.ellipse, fill:{color:cardColors[i%6]} });
+        slide.addText(card.title||card, { x:cx+.68, y:cy+.14, w:cW-.8, h:.35, fontSize:12, bold:true, color:B.navyDark, fontFace:'Arial' });
+        if (card.body) slide.addText(card.body, { x:cx+.28, y:cy+.58, w:cW-.42, h:cH-.75, fontSize:10, color:B.sub, fontFace:'Arial', valign:'top' });
+      });
+    } else {
+      (s.bullets||s.items||[]).forEach((item,i) => {
+        slide.addShape(pptx.ShapeType.ellipse, { x:.5, y:1.15+i*.72+.07, w:.14, h:.14, fill:{color:dotColors[i%5]}, line:{color:dotColors[i%5]} });
+        slide.addText(item.label||item, { x:.72, y:1.12+i*.72, w:W-1.4, h:.3, fontSize:13, bold:!!(item.label), color:B.navyDark, fontFace:'Arial' });
+        if (item.sub) slide.addText(item.sub, { x:.72, y:1.44+i*.72, w:W-1.4, h:.22, fontSize:11, color:B.sub, fontFace:'Arial' });
+      });
+    }
+    if (s.callout) {
+      slide.addShape(pptx.ShapeType.rect, { x:.5, y:H-1.05, w:W-1, h:.52, fill:{color:B.navyDark}, line:{color:B.navyDark} });
+      slide.addText(s.callout, { x:.7, y:H-1, w:W-1.4, h:.42, fontSize:12, bold:true, color:B.white, fontFace:'Arial', align:'center', valign:'middle' });
+    }
+    footer(slide, num);
+  }
+
+  deckData.sections.forEach((section, si) => {
+    const div = pptx.addSlide();
+    sectionDivider(div, si+1, section.title, section.subtitle);
+    (section.slides||[]).forEach(s => {
+      const cs = pptx.addSlide();
+      contentSlide(cs, s, pageNum++);
+    });
+  });
+
+  return pptx;
+}
+
+// ── Main handler ──────────────────────────────────────────────────────────────
+async function handleGenerate() {
+  const apiKey = document.getElementById('apiKeyInput').value.trim();
+  const prompt = document.getElementById('promptInput').value.trim();
+  if (!apiKey || !prompt) return;
+
+  setLoading(true, 'Generating content…');
+
+  try {
+    // Read files
+    let fileContents = [];
+    if (uploadedFiles.length > 0) {
+      setLoading(true, 'Reading your files…');
+      fileContents = await Promise.all(uploadedFiles.map(async f => ({ name: f.name, content: await readFileAsText(f) })));
+    }
+
+    setLoading(true, 'Generating content…');
+    const deckData = await generateDeckContent(prompt, fileContents, apiKey);
+
+    setLoading(true, 'Building your deck…');
+    const pptx = buildPptx(deckData);
+    const safeName = deckData.title.replace(/[^a-z0-9]/gi, '_').toLowerCase();
+    await pptx.writeFile({ fileName: `Sidley_${safeName}.pptx` });
+
+    setLoading(false);
+    showStatus('success', `✓ Your deck is ready!`, `"${deckData.title}" has been downloaded as a .pptx file. Open it in PowerPoint to review and refine.`);
+  } catch (err) {
+    console.error(err);
+    setLoading(false);
+    showStatus('error', 'Something went wrong.', err.message || 'Please check your API key and try again.');
+  }
+}
+
+function setLoading(loading, label) {
+  isLoading = loading;
+  const btn = document.getElementById('genBtn');
+  if (loading) {
+    btn.disabled = true;
+    btn.innerHTML = `${label} <span class="dots"><span class="dot" style="animation:pulse 1.2s 0s ease-in-out infinite"></span><span class="dot" style="animation:pulse 1.2s .2s ease-in-out infinite"></span><span class="dot" style="animation:pulse 1.2s .4s ease-in-out infinite"></span></span>`;
+  } else {
+    updateBtn();
+  }
+  document.getElementById('statusBox').style.display = 'none';
+}
+
+function showStatus(type, title, message) {
+  const box = document.getElementById('statusBox');
+  box.className = `status-box status-${type}`;
+  box.innerHTML = `<strong>${title}</strong><small>${message}</small>`;
+  box.style.display = 'block';
+}
+</script>
+</body>
+</html>
